@@ -70,7 +70,7 @@ project(MyProjectName LANGUAGES CXX CUDA)
 Note that this does not work with nvcc_wrapper.
 
 === Allocation and deep_copy
-Note that View allocations and deallocations cannot be passed an execution space instance, since they are blocking and do not need one. This means that a View allocation in one thread will block all Kokkos calls in other host threads (todo true?). 
+Note that View allocations and deallocations cannot be passed an execution space instance, since they are blocking and do not need one. This means that a View allocation in one thread will block all Kokkos calls in other host threads (todo true?). Deep_copy calls can be passed an execution space instance in which case they are executed non-blocking. Otherwise they are executed blocking (see deep_copy wiki).
 
 === Running Host Kernels
 
