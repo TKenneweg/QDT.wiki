@@ -1,0 +1,80 @@
+Running Kokkos Cuda Kernels on multiple host threads is possible, however getting this to work reliable is a bit of work. 
+
+=== Updating Kokkos
+
+The first thing to do is update your Kokkos to at least version 3.3.1. Otherwise you will get an error about an uninitialized execution space if you call a Kokkos function from a thread that was created inside of an an initialized region. If you just do this everything will already work fine. However, you can get segmentation fault and failed kernel launches at seemingly random!
+
+=== Creating Multiple Cuda Streams / Execution Space Instances
+
+A Cuda stream is a basically a list of sequential commands your gpu executes. If you have only one host thread you only need the default stream. However, if you have multiple host threads you need multiple streams, since adding a command to a cuda stream is not an atomic operation (todo is that true?). Kokkos handles this by providing execution space instances. The following class can be used  to facilitate the creation of multiple instances:
+```
+template <class ExecSpace>
+struct SpaceInstance {
+  static ExecSpace create() { return ExecSpace(); }
+  static void destroy(ExecSpace&) {}
+  static bool overlap() { return false; }
+};
+
+#ifndef KOKKOS_ENABLE_DEBUG 
+#ifdef KOKKOS_ENABLE_CUDA
+
+template <>
+struct SpaceInstance<Kokkos::Cuda> {
+  static Kokkos::Cuda create() {
+    cudaStream_t stream;
+    cudaStreamCreate(&stream);
+    return Kokkos::Cuda(stream);
+  }
+  static void destroy(Kokkos::Cuda& space) {
+    cudaStream_t stream = space.cuda_stream();
+    cudaStreamDestroy(stream);
+  }
+  static bool overlap() {
+    bool value          = true;
+    auto local_rank_str = std::getenv("CUDA_LAUNCH_BLOCKING");
+    if (local_rank_str) {
+      value = (std::stoi(local_rank_str) == 0);
+    }
+    return value;
+  }
+};  
+#endif 
+#endif
+```
+
+The usage is as follows: On your main thread call Kokkos::initialize() as usual and call 
+
+```
+Kokkos::Cuda mainSpace;
+```
+
+Inside the main thread give mainSpace to all Kokkos calls as execution space. On other threads create different execution space instances with 
+
+```
+Kokkos::Cuda threadSpace = SpaceInstance<Kokkos::Cuda>::create();
+```
+and pass threadSpace to all Kokkos call on a given thread. Before a thread joins, call 
+
+```
+threadSpace.destroy();
+```
+
+Todo what does overlap?
+
+=== Building with Cuda
+
+As seen above we use cudaStreamCreate inside our instance create call, so we need to compile with Cuda for this to be available. Luckily, since the implementation of the kokkos_launch_compiler this has become easy. Just make sure to have the Cuda RE installed on your system and add CUDA to the languages line in your CMakeLists.txt. 
+```
+project(MyProjectName LANGUAGES CXX CUDA)
+```
+
+
+=== Allocation and deep_copy
+Note that View allocations and deallocations cannot be passed an execution space instance, since they are blocking and do not need one. This means that a View allocation in one thread will block all Kokkos calls in other host threads (todo true?). 
+
+=== Running Host Kernels
+
+The above only works for running Cuda kernels. Running host kernels on multiple host threads has additional problems associated with it.
+
+=== Todo Lightweigt Hint
+
