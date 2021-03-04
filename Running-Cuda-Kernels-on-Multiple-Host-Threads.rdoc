@@ -1,8 +1,8 @@
-Running Kokkos Cuda Kernels on multiple host threads is possible, however getting this to work reliable is a bit of work. 
+Running Kokkos Cuda Kernels on multiple host threads is possible, however getting this to work reliable requires a bit of work. 
 
 === Updating Kokkos
 
-The first thing to do is update your Kokkos to at least version 3.3.1. Otherwise you will get an error about an uninitialized execution space if you call a Kokkos function from a thread that was created inside of an an initialized region. If you just do this everything will already work fine. However, you can get segmentation fault and failed kernel launches at seemingly random!
+The first thing to do is update your Kokkos to at least version 3.3.1. Otherwise you will get an error about an uninitialized execution space if you call a Kokkos function from a thread that was created inside of an an initialized region. If you just update your Kokkos and start to use multiple host threads everything will already work fine. However, you can get segmentation faults and failed kernel launches at seemingly random!
 
 === Creating Multiple Cuda Streams / Execution Space Instances
 
@@ -47,13 +47,13 @@ The usage is as follows: On your main thread call Kokkos::initialize() as usual 
 ```
 Kokkos::Cuda mainSpace;
 ```
-
+(todo, what does this actually do. Just reference the default space?)
 Inside the main thread give mainSpace to all Kokkos calls as execution space. On other threads create different execution space instances with 
 
 ```
 Kokkos::Cuda threadSpace = SpaceInstance<Kokkos::Cuda>::create();
 ```
-and pass threadSpace to all Kokkos call on a given thread. Before a thread joins, call 
+and pass threadSpace to all Kokkos calls on a given thread. Before a thread joins, call 
 
 ```
 threadSpace.destroy();
@@ -67,7 +67,7 @@ As seen above we use cudaStreamCreate inside our instance create call, so we nee
 ```
 project(MyProjectName LANGUAGES CXX CUDA)
 ```
-
+Note that this does not work with nvcc_wrapper.
 
 === Allocation and deep_copy
 Note that View allocations and deallocations cannot be passed an execution space instance, since they are blocking and do not need one. This means that a View allocation in one thread will block all Kokkos calls in other host threads (todo true?). 
