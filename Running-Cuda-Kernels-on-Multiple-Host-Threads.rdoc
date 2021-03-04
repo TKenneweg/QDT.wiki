@@ -56,7 +56,7 @@ Kokkos::Cuda threadSpace = SpaceInstance<Kokkos::Cuda>::create();
 and pass threadSpace to all Kokkos calls on a given thread. Before a thread joins, call 
 
 ```
-threadSpace.destroy();
+SpaceInstance<Kokkos::Cuda>::destroy(kinectSpace);
 ```
 
 Todo what does overlap?
