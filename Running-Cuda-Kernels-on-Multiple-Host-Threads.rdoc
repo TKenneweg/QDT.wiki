@@ -48,7 +48,7 @@ The usage is as follows: On your main thread call Kokkos::initialize() as usual 
 Kokkos::Cuda mainSpace;
 ```
 This just initializes the default Cuda execution space instance, if not already initialized.
-Inside the main thread give mainSpace to all Kokkos calls as execution space, which has the same effect as just passing Kokkos::Cuda but is more explicit. On other threads create different execution space instances with 
+Inside the main thread give mainSpace to all Kokkos calls as execution space instance (for example as first parameter of a range policy). On other threads create different execution space instances with 
 
 ```
 Kokkos::Cuda threadSpace = SpaceInstance<Kokkos::Cuda>::create();
