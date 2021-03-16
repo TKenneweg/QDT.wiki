@@ -6,7 +6,7 @@ The first thing to do is update your Kokkos to at least version 3.3.1. Otherwise
 
 === Creating Multiple Cuda Streams / Execution Space Instances
 
-A Cuda stream is a basically a list of sequential commands your gpu executes. If you have only one host thread you only need the default stream. However, if you have multiple host threads you need multiple streams, since adding a command to a cuda stream is not an atomic operation (todo is that true?). Kokkos handles this by providing execution space instances. The following class can be used  to facilitate the creation of multiple instances:
+A Cuda stream is a basically a list of sequential commands your gpu executes. To manage a cuda stream Kokkos creates an execution space instance around it. If you have only one host thread you only need the default execution space instance and never need to know about the concept of execution space instances. However, if you have multiple host threads you need multiple instances, since Kokkos keeps some internal data structures per instance that are not thread-safe. The following class can be used  to facilitate the creation of multiple execution space instances:
 ```
 template <class ExecSpace>
 struct SpaceInstance {
@@ -47,8 +47,8 @@ The usage is as follows: On your main thread call Kokkos::initialize() as usual 
 ```
 Kokkos::Cuda mainSpace;
 ```
-(todo, what does this actually do. Just reference the default space?)
-Inside the main thread give mainSpace to all Kokkos calls as execution space. On other threads create different execution space instances with 
+This just initializes the default Cuda execution space instance, if not already initialized
+Inside the main thread give mainSpace to all Kokkos calls as execution space, this has the same effect as just passing Kokkos::Cuda but is more explicit. On other threads create different execution space instances with 
 
 ```
 Kokkos::Cuda threadSpace = SpaceInstance<Kokkos::Cuda>::create();
@@ -70,7 +70,7 @@ project(MyProjectName LANGUAGES CXX CUDA)
 Note that this does not work with nvcc_wrapper.
 
 === Allocation and deep_copy
-Note that View allocations and deallocations cannot be passed an execution space instance, since they are blocking and do not need one. This means that a View allocation in one thread will block all Kokkos calls in other host threads (todo true?). Deep_copy calls can be passed an execution space instance in which case they are executed non-blocking. Otherwise they are executed blocking (see deep_copy wiki).
+Note that View allocations and deallocations cannot be passed an execution space instance, since they are blocking and do not need one. This means that a View allocation in one thread will block all Kokkos calls in other host threads. Deep_copy calls can be passed an execution space instance in which case they are executed non-blocking. Otherwise they are executed blocking (see deep_copy wiki).
 
 === Running Host Kernels
 
